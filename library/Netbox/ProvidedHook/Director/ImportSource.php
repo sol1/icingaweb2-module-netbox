@@ -102,6 +102,12 @@ class ImportSource extends ImportSourceHook
 			//TODO: in future versions uncomment the value, inital releases not getting this so the current disabled behaviour is saved to the database
 		));
 
+		$form->addElement('text', 'branch', array(
+			'label' => $form->translate('Branch'),
+			'required' => false,
+			'description' => $form->translate('Optional schema id of a branch from the netbox-branching plugin, e.g. td5smq0f. When set, all Netbox data for this import source is read from that branch instead of the main data. Leave empty to import from the main data.')
+		));
+
 		$form->addElement('select', 'mode', array(
 			'label' => $form->translate('Object type to import'),
 			'description' => $form->translate('Not all object types are supported'),
@@ -249,7 +255,8 @@ class ImportSource extends ImportSourceHook
 		$linkinterfaces = $this->getSetting('linked_interfaces');
 		$linkmodulebays = $this->getSetting('linked_module_bays');
 		$sslenable = $this->getSetting('ssl_enable');
-		$netbox = Netbox::fromConfig($baseurl, $apitoken, $proxy, $sslenable, $flatten, $flattenkeys, $munge);
+		$branch = (string)$this->getSetting('branch');
+		$netbox = Netbox::fromConfig($baseurl, $apitoken, $proxy, $sslenable, $flatten, $flattenkeys, $munge, $branch);
 
 		if ($parsealldataforlistcolumns) {
 			// We need to set the limit to 0 to parse the data from Netbox and create column headings 
@@ -262,7 +269,7 @@ class ImportSource extends ImportSourceHook
 			// VM's
 			case self::VMMode:
 				// We need a second instance of Netbox here without filtering, flattening or munging to get the linked objects.
-				$netboxLinked = Netbox::fromConfig($baseurl, $apitoken, $proxy, $sslenable);
+				$netboxLinked = Netbox::fromConfig($baseurl, $apitoken, $proxy, $sslenable, '', '', '', $branch);
 				return NetboxMerge::getLinkedObjects($netboxLinked, $linkservices, $linkcontacts, $linkinterfaces, $linkmodulebays, "virtualization.virtualmachine", $netbox->virtualMachines($filter, $limit));
 			case self::ClusterMode:
 				return $netbox->clusters($filter, $limit);
@@ -276,7 +283,7 @@ class ImportSource extends ImportSourceHook
 			// Device
 			case self::DeviceMode:
 				// We need a second instance of Netbox here without filtering, flattening or munging to get the linked objects.
-				$netboxLinked = Netbox::fromConfig($baseurl, $apitoken, $proxy, $sslenable);
+				$netboxLinked = Netbox::fromConfig($baseurl, $apitoken, $proxy, $sslenable, '', '', '', $branch);
 				return NetboxMerge::getLinkedObjects($netboxLinked, $linkservices, $linkcontacts, $linkinterfaces, $linkmodulebays, "dcim.device", $netbox->devices($filter, $limit));
 			case self::DeviceRoleMode:
 				return $netbox->deviceRoles($filter, $limit);
@@ -287,7 +294,7 @@ class ImportSource extends ImportSourceHook
 			case self::DeviceInterfaceMode:
 				return $netbox->deviceInterfaces($filter, $limit);
 			case self::VirtualChassisMode:
-				$netboxLinked = Netbox::fromConfig($baseurl, $apitoken, $proxy, $sslenable);
+				$netboxLinked = Netbox::fromConfig($baseurl, $apitoken, $proxy, $sslenable, '', '', '', $branch);
 				return NetboxMerge::getLinkedObjects($netboxLinked, $linkservices, $linkcontacts, $linkinterfaces, $linkmodulebays, "dcim.virtual_chassis", $netbox->virtualChassisMaster($filter, $limit));
 
 			// IPAM

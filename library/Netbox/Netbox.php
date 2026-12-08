@@ -18,6 +18,7 @@ class Netbox
 	public $flattenkeys = '';
 	public $munge = '';
 	public $slug = false;
+	public $branch = '';
 
 	// Netbox now stores some linked object in a generic 'object' which then has a type to say 
 	// what kind of object it is, this maps those values to the $object types used in this module
@@ -27,7 +28,7 @@ class Netbox
 		"dcim.site" => "site"
 	);
 
-	function __construct($baseurl, $token, $proxy, $sslenable, $flattenseparator, $flattenkeys, $munge, $slug = false)
+	function __construct($baseurl, $token, $proxy, $sslenable, $flattenseparator, $flattenkeys, $munge, $slug = false, $branch = '')
 	{
 		$this->baseurl = $baseurl;
 		$this->token = $token;
@@ -37,9 +38,11 @@ class Netbox
 		$this->flattenkeys = $flattenkeys;
 		$this->munge = $munge;
 		$this->slug = $slug;
+		// The X-NetBox-Branch header takes the branch schema id, which does not include the branch_ prefix
+		$this->branch = (str_starts_with($branch, 'branch_')) ? substr($branch, strlen('branch_')) : $branch;
 	}
 
-	public static function fromConfig($baseurl = '', $token = '', $proxy = '', $sslenable = '', $flattenseparator = '', $flattenkeys = '', $munge = '')
+	public static function fromConfig($baseurl = '', $token = '', $proxy = '', $sslenable = '', $flattenseparator = '', $flattenkeys = '', $munge = '', $branch = '')
 	{
 		$config = Config::module('netbox');
 
@@ -51,7 +54,8 @@ class Netbox
             $flattenseparator,
             $flattenkeys,
             $munge,
-            $config->get('netbox', 'slug')
+            $config->get('netbox', 'slug'),
+            $branch
         );
 	}
 
@@ -74,8 +78,11 @@ class Netbox
 		}
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 		curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
-		curl_setopt($ch, CURLOPT_HTTPHEADER, array($this->http_header_auth_string(),
-		));
+		$headers = array($this->http_header_auth_string());
+		if ($this->branch != '') {
+			$headers[] = "X-NetBox-Branch: " . $this->branch;
+		}
+		curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 		if ($this->sslenable) {
 			curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 1);
 			curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
