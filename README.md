@@ -95,6 +95,13 @@ Proxy server ip, hostname, port combo in the format `proxy.example.com:1234`
 #### Enable SSL checks
 Enables SSL certificate verification and SSL hostname check on the Base URL
 
+#### Branch
+Optional schema id of a branch created by the [netbox-branching](https://github.com/netboxlabs/netbox-branching) plugin, eg: `td5smq0f`.
+
+When set, all Netbox data for this import source, including linked objects like services, contacts and interfaces, is read from that branch instead of the main data. Leave this empty to import from the main Netbox data.
+
+_The schema id can be found on the branch's detail page in Netbox or in the branch's REST API representation. This requires the netbox-branching plugin to be installed on your Netbox instance_
+
 #### Object type to import
 Netbox object set to be imported
 
